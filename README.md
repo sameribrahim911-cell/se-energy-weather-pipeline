@@ -1,18 +1,18 @@
 # SE Energy & Weather Pipeline
 
-En datapipeline byggd enligt **Medallion-arkitekturen** (Bronze, Silver, Gold) i Python för att hämta, strukturera och analysera svenska elpriser per elområde (`SE1`–`SE4`), med förberedelse för att koppla på väderdata i kommande steg.
+En datapipeline byggd enligt **Medallion-arkitekturen** (Bronze, Silver, Gold) i Python med `pandas` för att hämta, rensa, aggregera och koppla samman svenska elpriser per elområde (`SE1`–`SE4`) och väderdata.
 
 ---
 
 ## Arkitektur
 
-Pipelinen bearbetar data stegvis i tre tydliga lager:
+Pipelinen bearbetar elpris- och väderdata stegvis i tre lager och slår sedan ihop dem i Gold-lagret:
 
 | Lager | Mapp | Format | Beskrivning |
 | :--- | :--- | :--- | :--- |
-| **Bronze (Raw)** | `data/raw/` | `.json` | Rådata per datum och elområde (`SE1`–`SE4`) direkt från datakällan. |
-| **Silver (Cleaned)** | `data/silver/` | `.parquet`, `.json` | Rensad, normaliserad och typsäkrad data (`datetime64`, `float64`, `int32`) med validering och härledda tidsfält. |
-| **Gold (Aggregated)** | `data/gold/` | `.parquet`, `.json` | Dagliga nyckeltal i SEK/kWh per elområde: snitt-, min- och maxpris, prisspridning, standardavvikelse samt billigaste och dyraste 15-minuterskvart. |
+| **Bronze (Raw)** | `data/raw/` | `.json` | Rådata per datum och elområde (`SE1`–`SE4`) samt väderdata från respektive datakälla. |
+| **Silver (Cleaned)** | `data/silver/` | `.parquet`, `.json` | Rensad, normaliserad och typsäkrad data (`pandas`) med validering och härledda fält för både elpriser och väder. |
+| **Gold (Aggregated)** | `data/gold/` | `.parquet`, `.json` | Dagliga nyckeltal per elområde (`SE1`–`SE4`) för elpriser (SEK/kWh, spridning, kvartar), väder samt sammanslagen tabell (`combined_YYYY-MM-DD_gold.*`). |
 
 ---
 
@@ -21,16 +21,22 @@ Pipelinen bearbetar data stegvis i tre tydliga lager:
 ```text
 se-energy-weather-pipeline/
 ├── data/
-│   ├── raw/                        # Bronze: rådatafiler (elpriser_YYYY-MM-DD_SEX.json)
-│   ├── silver/                     # Silver: städad data (elpriser_YYYY-MM-DD_silver.parquet/.json)
-│   └── gold/                       # Gold: aggregerade nyckeltal (elpriser_YYYY-MM-DD_gold.parquet/.json)
+│   ├── raw/                        # Bronze: rådata för elpriser och väder
+│   ├── silver/                     # Silver: städad data (.parquet och .json)
+│   └── gold/                       # Gold: aggregerad & sammanslagen data (.parquet och .json)
 ├── src/
 │   ├── extract/
-│   │   └── test_api.py             # Hämtar rådata till Bronze-lagret
+│   │   ├── test_api.py             # Hämtar rå elprisdata till Bronze
+│   │   ├── fetch_weather.py        # Hämtar rå väderdata till Bronze
+│   │   └── weather_locations.py    # Definitioner av mätplatser/städer per elområde
 │   ├── transform/
-│   │   └── transform_prices.py     # Transformerar och validerar Bronze -> Silver
+│   │   ├── transform_prices.py     # Transformerar och validerar elpriser (Bronze -> Silver)
+│   │   └── transform_weather.py    # Transformerar och validerar väderdata (Bronze -> Silver)
 │   └── gold/
-│       └── build_gold_prices.py    # Aggregerar Silver -> Gold
+│       ├── __init__.py
+│       ├── build_gold_prices.py    # Aggregerar elpriser per elområde (Silver -> Gold)
+│       ├── build_gold_weather.py   # Aggregerar väderdata per elområde (Silver -> Gold)
+│       └── build_gold_combined.py  # Slår ihop Gold-elpriser och Gold-väder på date & region
 ├── .gitignore
 ├── requirements.txt
 └── README.md
@@ -43,6 +49,16 @@ se-energy-weather-pipeline/
 Starta skripten från projektroten med önskat datum via `--date` (`YYYY-MM-DD`). Till exempel:
 
 ```powershell
-python src/extract/test_api.py --date 2026-12-02
-python src/transform/transform_prices.py --date 2026-12-02
-python src/gold/build_gold_prices.py --date 2026-12-02
+# 1. Hämta rådata (Bronze)
+python src/extract/test_api.py --date 2026-12-07
+python src/extract/fetch_weather.py --date 2026-12-07
+
+# 2. Transformera till Silver
+python src/transform/transform_prices.py --date 2026-12-07
+python src/transform/transform_weather.py --date 2026-12-07
+
+# 3. Bygg Gold-lager och slå ihop elpriser + väder
+python src/gold/build_gold_prices.py --date 2026-12-07
+python src/gold/build_gold_weather.py --date 2026-12-07
+python src/gold/build_gold_combined.py --date 2026-12-07
+```
