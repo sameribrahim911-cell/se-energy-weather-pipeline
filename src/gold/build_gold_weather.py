@@ -73,11 +73,12 @@ def aggregate_weather_by_region(records: list[dict], target_date: date) -> list[
 
     return gold_rows
 
+
 def build_gold_weather_for_date(
     target_date: date,
     silver_dir: Path = SILVER_WEATHER_DIR,
     gold_dir: Path = GOLD_WEATHER_DIR,
-) -> Path:
+) -> tuple[Path, Path]:
     input_path = silver_dir / f"weather_silver_{target_date.isoformat()}.json"
     if not input_path.exists():
         raise FileNotFoundError(
@@ -91,7 +92,8 @@ def build_gold_weather_for_date(
     gold_rows = aggregate_weather_by_region(records, target_date)
 
     gold_dir.mkdir(parents=True, exist_ok=True)
-    output_path = gold_dir / f"weather_gold_{target_date.isoformat()}.json"
+    json_path = gold_dir / f"weather_gold_{target_date.isoformat()}.json"
+    parquet_path = gold_dir / f"weather_gold_{target_date.isoformat()}.parquet"
 
     gold_payload = {
         "source": "open-meteo",
@@ -101,17 +103,19 @@ def build_gold_weather_for_date(
         "regions": gold_rows,
     }
 
-    with output_path.open("w", encoding="utf-8") as f:
+    with json_path.open("w", encoding="utf-8") as f:
         json.dump(gold_payload, f, ensure_ascii=False, indent=2)
 
-    return output_path
+    pd.DataFrame(gold_rows).to_parquet(parquet_path, index=False)
+
+    return json_path, parquet_path
 
 
 def main() -> None:
     args = parse_args()
     target_date = parse_target_date(args.date)
-    output_path = build_gold_weather_for_date(target_date)
-    print(f"Klar! Sparade Gold-väderdata till {output_path}.")
+    json_path, parquet_path = build_gold_weather_for_date(target_date)
+    print(f"Klar! Sparade Gold-väderdata till {json_path} och {parquet_path}.")
 
 
 if __name__ == "__main__":
