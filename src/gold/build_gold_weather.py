@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import argparse
 from datetime import date
 import json
@@ -23,12 +25,16 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
-def parse_target_date(date_str: str) -> date:
+def parse_target_date(target_date: date | str | None) -> date:
+    if target_date is None:
+        return date.today()
+    if isinstance(target_date, date):
+        return target_date
     try:
-        return date.fromisoformat(date_str)
+        return date.fromisoformat(target_date)
     except ValueError as exc:
         raise ValueError(
-            f"Ogiltigt datumformat '{date_str}'. Använd formatet YYYY-MM-DD."
+            f"Ogiltigt datumformat '{target_date}'. Använd formatet YYYY-MM-DD."
         ) from exc
 
 
@@ -75,30 +81,36 @@ def aggregate_weather_by_region(records: list[dict], target_date: date) -> list[
 
 
 def build_gold_weather_for_date(
-    target_date: date,
+    target_date: date | str | None = None,
     silver_dir: Path = SILVER_WEATHER_DIR,
     gold_dir: Path = GOLD_WEATHER_DIR,
 ) -> tuple[Path, Path]:
-    input_path = silver_dir / f"weather_silver_{target_date.isoformat()}.json"
+    resolved_date = parse_target_date(target_date)
+    input_path = silver_dir / f"weather_silver_{resolved_date.isoformat()}.json"
     if not input_path.exists():
         raise FileNotFoundError(
-            f"Ingen Silver-väderfil hittades på {input_path} för datum {target_date.isoformat()}."
+            f"Ingen Silver-väderfil hittades på {input_path} för datum {resolved_date.isoformat()}."
         )
 
     with input_path.open("r", encoding="utf-8") as f:
         silver_payload = json.load(f)
 
     records = silver_payload.get("records", [])
-    gold_rows = aggregate_weather_by_region(records, target_date)
+    gold_rows = aggregate_weather_by_region(records, resolved_date)
+
+    if not gold_rows:
+        raise ValueError(
+            f"Inga aggregerade Gold-väderrader kunde byggas för datum {resolved_date.isoformat()}."
+        )
 
     gold_dir.mkdir(parents=True, exist_ok=True)
-    json_path = gold_dir / f"weather_gold_{target_date.isoformat()}.json"
-    parquet_path = gold_dir / f"weather_gold_{target_date.isoformat()}.parquet"
+    json_path = gold_dir / f"weather_gold_{resolved_date.isoformat()}.json"
+    parquet_path = gold_dir / f"weather_gold_{resolved_date.isoformat()}.parquet"
 
     gold_payload = {
         "source": "open-meteo",
         "layer": "gold",
-        "date": target_date.isoformat(),
+        "date": resolved_date.isoformat(),
         "region_count": len(gold_rows),
         "regions": gold_rows,
     }

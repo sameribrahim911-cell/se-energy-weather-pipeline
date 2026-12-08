@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import argparse
 from datetime import date
 import json
@@ -23,12 +25,16 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
-def parse_target_date(date_str: str) -> date:
+def parse_target_date(target_date: date | str | None) -> date:
+    if target_date is None:
+        return date.today()
+    if isinstance(target_date, date):
+        return target_date
     try:
-        return date.fromisoformat(date_str)
+        return date.fromisoformat(target_date)
     except ValueError as exc:
         raise ValueError(
-            f"Ogiltigt datumformat '{date_str}'. Använd formatet YYYY-MM-DD."
+            f"Ogiltigt datumformat '{target_date}'. Använd formatet YYYY-MM-DD."
         ) from exc
 
 
@@ -65,16 +71,17 @@ def flatten_weather_payload(payload: dict) -> list[dict]:
 
 
 def transform_weather_for_date(
-    target_date: date,
+    target_date: date | str | None = None,
     raw_dir: Path = RAW_WEATHER_DIR,
     silver_dir: Path = SILVER_WEATHER_DIR,
 ) -> tuple[Path, Path]:
-    pattern = f"weather_{target_date.isoformat()}_*.json"
+    resolved_date = parse_target_date(target_date)
+    pattern = f"weather_{resolved_date.isoformat()}_*.json"
     matching_files = sorted(raw_dir.glob(pattern))
 
     if not matching_files:
         raise FileNotFoundError(
-            f"Inga råa väderfiler hittades i {raw_dir} för datum {target_date.isoformat()}."
+            f"Inga råa väderfiler hittades i {raw_dir} för datum {resolved_date.isoformat()}."
         )
 
     all_rows: list[dict] = []
@@ -83,18 +90,23 @@ def transform_weather_for_date(
             payload = json.load(f)
         all_rows.extend(flatten_weather_payload(payload))
 
+    if not all_rows:
+        raise ValueError(
+            f"Inga timrader kunde extraheras från väderfilerna för datum {resolved_date.isoformat()}."
+        )
+
     all_rows.sort(
         key=lambda row: (row["timestamp"], row["region"] or "", row["city"] or "")
     )
 
     silver_dir.mkdir(parents=True, exist_ok=True)
-    json_path = silver_dir / f"weather_silver_{target_date.isoformat()}.json"
-    parquet_path = silver_dir / f"weather_silver_{target_date.isoformat()}.parquet"
+    json_path = silver_dir / f"weather_silver_{resolved_date.isoformat()}.json"
+    parquet_path = silver_dir / f"weather_silver_{resolved_date.isoformat()}.parquet"
 
     silver_payload = {
         "source": "open-meteo",
         "layer": "silver",
-        "date": target_date.isoformat(),
+        "date": resolved_date.isoformat(),
         "record_count": len(all_rows),
         "records": all_rows,
     }
@@ -120,8 +132,7 @@ def transform_weather_for_date(
 
 def main() -> None:
     args = parse_args()
-    target_date = parse_target_date(args.date)
-    json_path, parquet_path = transform_weather_for_date(target_date)
+    json_path, parquet_path = transform_weather_for_date(args.date)
     print(f"Klar! Sparade Silver-väderdata till {json_path} och {parquet_path}.")
 
 

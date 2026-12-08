@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import argparse
 from datetime import date
 import json
@@ -23,12 +25,16 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
-def parse_target_date(date_str: str) -> date:
+def parse_target_date(target_date: date | str | None) -> date:
+    if target_date is None:
+        return date.today()
+    if isinstance(target_date, date):
+        return target_date
     try:
-        return date.fromisoformat(date_str)
+        return date.fromisoformat(target_date)
     except ValueError as exc:
         raise ValueError(
-            f"Ogiltigt datumformat '{date_str}'. Använd formatet YYYY-MM-DD."
+            f"Ogiltigt datumformat '{target_date}'. Använd formatet YYYY-MM-DD."
         ) from exc
 
 
@@ -50,10 +56,11 @@ def _json_default(obj: Any) -> Any:
 
 
 def build_gold_combined_for_date(
-    target_date: date,
+    target_date: date | str | None = None,
     gold_dir: Path = GOLD_DIR,
 ) -> tuple[Path, Path]:
-    date_str = target_date.isoformat()
+    resolved_date = parse_target_date(target_date)
+    date_str = resolved_date.isoformat()
     prices_path = gold_dir / f"elpriser_{date_str}_gold.parquet"
     weather_path = gold_dir / f"weather_gold_{date_str}.parquet"
 
@@ -70,48 +77,52 @@ def build_gold_combined_for_date(
     weather_df = pd.read_parquet(weather_path)
 
     if prices_df.empty or weather_df.empty:
-        merged_df = pd.DataFrame()
-    else:
-        if "region" not in prices_df.columns or "region" not in weather_df.columns:
-            raise ValueError(
-                "Både elpris- och väderdata måste innehålla kolumnen 'region'."
-            )
+        raise ValueError(
+            f"Gold-elpris- eller väderdata är tom för datum {date_str}."
+        )
 
-        prices_df = prices_df.copy()
-        weather_df = weather_df.copy()
+    if "region" not in prices_df.columns or "region" not in weather_df.columns:
+        raise ValueError(
+            "Både elpris- och väderdata måste innehålla kolumnen 'region'."
+        )
 
-        prices_df["region"] = prices_df["region"].astype(str).str.strip()
-        weather_df["region"] = weather_df["region"].astype(str).str.strip()
-        prices_df["date"] = _normalize_date_column(prices_df, target_date)
-        weather_df["date"] = _normalize_date_column(weather_df, target_date)
+    prices_df = prices_df.copy()
+    weather_df = weather_df.copy()
 
-        merged_df = (
-            pd.merge(
-                prices_df,
-                weather_df,
-                on=["date", "region"],
-                how="inner",
-                suffixes=("_price", "_weather"),
-            )
-            .sort_values(["date", "region"])
-            .reset_index(drop=True)
+    prices_df["region"] = prices_df["region"].astype(str).str.strip()
+    weather_df["region"] = weather_df["region"].astype(str).str.strip()
+    prices_df["date"] = _normalize_date_column(prices_df, resolved_date)
+    weather_df["date"] = _normalize_date_column(weather_df, resolved_date)
+
+    merged_df = (
+        pd.merge(
+            prices_df,
+            weather_df,
+            on=["date", "region"],
+            how="inner",
+            suffixes=("_price", "_weather"),
+        )
+        .sort_values(["date", "region"])
+        .reset_index(drop=True)
+    )
+
+    if merged_df.empty:
+        raise ValueError(
+            f"Ingen matchande data efter sammanslagning av elpriser och väder för {date_str}."
         )
 
     gold_dir.mkdir(parents=True, exist_ok=True)
     json_path = gold_dir / f"combined_{date_str}_gold.json"
     parquet_path = gold_dir / f"combined_{date_str}_gold.parquet"
 
-    if not merged_df.empty:
-        json_df = merged_df.copy()
-        json_df["date"] = json_df["date"].apply(
-            lambda d: d.isoformat() if hasattr(d, "isoformat") else str(d)
-        )
-        records = json_df.where(pd.notna(json_df), None).to_dict(orient="records")
-        parquet_df = merged_df.copy()
-        parquet_df["date"] = pd.to_datetime(parquet_df["date"])
-    else:
-        records = []
-        parquet_df = pd.DataFrame()
+    json_df = merged_df.copy()
+    json_df["date"] = json_df["date"].apply(
+        lambda d: d.isoformat() if hasattr(d, "isoformat") else str(d)
+    )
+    records = json_df.where(pd.notna(json_df), None).to_dict(orient="records")
+
+    parquet_df = merged_df.copy()
+    parquet_df["date"] = pd.to_datetime(parquet_df["date"])
 
     gold_payload = {
         "source": "elpriser + open-meteo",
