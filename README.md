@@ -65,7 +65,7 @@ se-energy-weather-pipeline/
 ### 1. Clone the Repository
 
 ```bash
-git clone [https://github.com/sameribrahim911-cell/se-energy-weather-pipeline.git](https://github.com/sameribrahim911-cell/se-energy-weather-pipeline.git)
+git clone https://github.com/Sameribrahim911-cell/se-energy-weather-pipeline.git
 cd se-energy-weather-pipeline
 ```
 
