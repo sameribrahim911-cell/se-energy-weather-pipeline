@@ -1,0 +1,109 @@
+{
+  "source": "elpriser + open-meteo",
+  "layer": "gold",
+  "date": "2026-12-08",
+  "region_count": 4,
+  "records": [
+    {
+      "date": "2026-12-08",
+      "region": "SE1",
+      "observations": 96,
+      "avg_sek_per_kwh": 0.1584,
+      "min_sek_per_kwh": 0.0532,
+      "max_sek_per_kwh": 0.9848,
+      "spread_sek_per_kwh": 0.9316,
+      "std_sek_per_kwh": 0.1839,
+      "cheapest_quarter": "03:45",
+      "cheapest_quarter_sek": 0.0532,
+      "most_expensive_quarter": "23:45",
+      "most_expensive_quarter_sek": 0.9848,
+      "cities": [
+        "Kiruna",
+        "Lulea"
+      ],
+      "hours_count": 48,
+      "avg_temperature_2m": -1.11,
+      "min_temperature_2m": -6.6,
+      "max_temperature_2m": 2.2,
+      "avg_wind_speed_10m": 19.48,
+      "max_wind_speed_10m": 32.8,
+      "total_shortwave_radiation": 24.0
+    },
+    {
+      "date": "2026-12-08",
+      "region": "SE2",
+      "observations": 96,
+      "avg_sek_per_kwh": 0.1375,
+      "min_sek_per_kwh": 0.0338,
+      "max_sek_per_kwh": 1.1304,
+      "spread_sek_per_kwh": 1.0967,
+      "std_sek_per_kwh": 0.2139,
+      "cheapest_quarter": "04:15",
+      "cheapest_quarter_sek": 0.0338,
+      "most_expensive_quarter": "23:45",
+      "most_expensive_quarter_sek": 1.1304,
+      "cities": [
+        "Ostersund",
+        "Sundsvall"
+      ],
+      "hours_count": 48,
+      "avg_temperature_2m": 0.05,
+      "min_temperature_2m": -4.5,
+      "max_temperature_2m": 2.8,
+      "avg_wind_speed_10m": 20.75,
+      "max_wind_speed_10m": 32.4,
+      "total_shortwave_radiation": 365.0
+    },
+    {
+      "date": "2026-12-08",
+      "region": "SE3",
+      "observations": 96,
+      "avg_sek_per_kwh": 1.4812,
+      "min_sek_per_kwh": 0.2115,
+      "max_sek_per_kwh": 2.5125,
+      "spread_sek_per_kwh": 2.3011,
+      "std_sek_per_kwh": 0.634,
+      "cheapest_quarter": "05:00",
+      "cheapest_quarter_sek": 0.2115,
+      "most_expensive_quarter": "16:45",
+      "most_expensive_quarter_sek": 2.5125,
+      "cities": [
+        "Jonkoping",
+        "Karlstad",
+        "Stockholm"
+      ],
+      "hours_count": 72,
+      "avg_temperature_2m": 1.01,
+      "min_temperature_2m": -4.2,
+      "max_temperature_2m": 4.9,
+      "avg_wind_speed_10m": 17.75,
+      "max_wind_speed_10m": 28.8,
+      "total_shortwave_radiation": 1444.0
+    },
+    {
+      "date": "2026-12-08",
+      "region": "SE4",
+      "observations": 96,
+      "avg_sek_per_kwh": 2.54,
+      "min_sek_per_kwh": 0.3792,
+      "max_sek_per_kwh": 4.0526,
+      "spread_sek_per_kwh": 3.6734,
+      "std_sek_per_kwh": 1.1169,
+      "cheapest_quarter": "05:00",
+      "cheapest_quarter_sek": 0.3792,
+      "most_expensive_quarter": "16:45",
+      "most_expensive_quarter_sek": 4.0526,
+      "cities": [
+        "Malmo",
+        "Vaxjo"
+      ],
+      "hours_count": 48,
+      "avg_temperature_2m": 3.36,
+      "min_temperature_2m": -1.7,
+      "max_temperature_2m": 7.0,
+      "avg_wind_speed_10m": 20.0,
+      "max_wind_speed_10m": 32.0,
+      "total_shortwave_radiation": 1444.0
+    }
+  ]
+}

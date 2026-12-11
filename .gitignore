@@ -1,3 +1,24 @@
-.venv/
-data/
+# Python
 __pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+
+# Data (behåll mappstrukturen men ignorera själva filerna)
+data/raw/*
+data/silver/*
+data/gold/*
+!data/raw/.gitkeep
+!data/silver/.gitkeep
+!data/gold/.gitkeep
+
+# Airflow & loggar
+logs/
+*.log
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
